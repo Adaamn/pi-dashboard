@@ -2,6 +2,8 @@
 .env.*
 !.env.example
 
+state/
+*.log
 t212_midnight.json
 t212_sector_cache.json
 t212_instruments_cache.json
@@ -12,5 +14,6 @@ __pycache__/
 
 venv/
 .venv/
+.venv-*/
 
 .DS_Store
