@@ -325,7 +325,7 @@ h1 {
 
 .finance-sections {
     display: grid;
-    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr) minmax(0, 1.3fr);
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1.2fr);
 }
 
 .finance-section {
@@ -334,6 +334,46 @@ h1 {
     min-width: 0;
     padding: 0 18px;
 }
+
+.t212-dividends {
+    margin-top: 14px;
+    padding-top: 12px;
+    border-top: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.div-value {
+    color: #7ee787;
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    min-width: 0;
+}
+
+.fx-rates {
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    margin-top: auto;
+    padding-top: 14px;
+    color: var(--text-muted);
+    font-size: 0.76rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.fx-row {
+    display: grid;
+    grid-template-columns: 2.4rem 1fr auto;
+    gap: 6px;
+}
+
+.fx-rate {
+    color: var(--text-main);
+    opacity: 0.85;
+}
+
+.fx-change.pos { color: rgba(63, 185, 80, 0.8); }
+.fx-change.neg { color: rgba(248, 81, 73, 0.8); }
 
 .finance-section:first-child { padding-left: 0; }
 .finance-section:last-child { padding-right: 0; }
@@ -419,7 +459,7 @@ h1 {
     flex-direction: column;
     gap: 7px;
     min-width: 0;
-    flex: 1;
+    flex: 0 1 auto;
 }
 
 .sector-legend-item {
@@ -445,6 +485,7 @@ h1 {
 
 .sector-legend-percent {
     margin-left: auto;
+    padding-left: 12px;
     color: var(--accent-blue);
     font-weight: 700;
     white-space: nowrap;
@@ -892,6 +933,20 @@ h1 {
     font-weight: 500;
     font-size: 0.85rem;
     font-variant-numeric: tabular-nums;
+}
+
+@media (min-width: 701px) and (max-width: 1199px) {
+    .finance-sections {
+        grid-template-columns: minmax(0, 1fr) auto;
+    }
+
+    .finance-section.sp500-section {
+        grid-column: 1 / -1;
+        margin-top: 16px;
+        padding: 16px 0 0;
+        border-left: none;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
 }
 
 @media (max-width: 950px) {

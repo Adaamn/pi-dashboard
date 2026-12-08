@@ -3,7 +3,7 @@ import os
 
 from flask import Flask, jsonify, render_template
 
-from dashboard import ai_brief, calendar_source, config, hardware, markets, news, trading212, weather
+from dashboard import ai_brief, calendar_source, config, fx, hardware, markets, news, trading212, weather
 from dashboard.refresher import Refresher, Source
 
 logging.basicConfig(
@@ -20,7 +20,9 @@ refresher.add(Source('news', 'Zprávy', news.fetch_news, interval=300))
 refresher.add(Source('stock_news', 'Akciové zprávy', news.fetch_stock_news, interval=300))
 refresher.add(Source('calendar', 'Kalendář', calendar_source.fetch_calendar, interval=300))
 refresher.add(Source('sp500', 'S&P 500', markets.fetch_sp500, interval=300))
+refresher.add(Source('fx', 'Kurzy ČNB', fx.fetch_fx, interval=3600))
 refresher.add(Source('trading212', 'Trading 212', trading212.fetch_summary, interval=60))
+refresher.add(Source('trading212_dividends', 'Dividendy', trading212.fetch_dividends, interval=3600, retry_base=300))
 refresher.add(Source('trading212_sectors', 'Sektory portfolia', trading212.fetch_sectors, interval=300, retry_base=60))
 refresher.add(Source('ai_brief', 'AI shrnutí', ai_brief.make_fetch(refresher), interval=1800, retry_base=60))
 

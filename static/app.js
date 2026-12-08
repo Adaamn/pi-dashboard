@@ -619,6 +619,69 @@ function renderForecast(data) {
     setText('weather-sun', sun.join('   '));
 }
 
+const rateFormat = new Intl.NumberFormat('cs-CZ', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+const fxDateFormatter = new Intl.DateTimeFormat('cs-CZ', { day: 'numeric', month: 'numeric', year: 'numeric' });
+
+function renderFx(data) {
+    const box = $('fx-rates');
+    if (!box || !data) return;
+    const rates = Array.isArray(data.rates) ? data.rates.filter(r => typeof r.rate === 'number') : [];
+    if (!rates.length) return;
+
+    box.replaceChildren(...rates.map(r => {
+        const row = el('div', 'fx-row');
+        const change = el('span', 'fx-change');
+        if (typeof r.change === 'number') {
+            change.textContent = formatPercent(r.change);
+            change.classList.add(r.change >= 0 ? 'pos' : 'neg');
+        }
+        row.append(el('span', 'fx-code', r.code), el('span', 'fx-rate', `${rateFormat.format(r.rate)} Kč`), change);
+        return row;
+    }));
+
+    const day = data.date ? new Date(`${data.date}T12:00:00`) : null;
+    box.title = day && !Number.isNaN(day.getTime())
+        ? `Kurz ČNB k ${fxDateFormatter.format(day)}, změna proti předchozímu dni`
+        : 'Kurz ČNB';
+    box.hidden = false;
+}
+
+function formatMoney(value, currency) {
+    const digits = Math.abs(value) < 100 ? 2 : 0;
+    try {
+        return new Intl.NumberFormat('cs-CZ', {
+            style: 'currency',
+            currency: currency || 'CZK',
+            minimumFractionDigits: digits,
+            maximumFractionDigits: digits
+        }).format(value);
+    } catch {
+        return `${new Intl.NumberFormat('cs-CZ', { maximumFractionDigits: digits }).format(value)} ${currency || ''}`.trim();
+    }
+}
+
+function renderDividends(data) {
+    const box = $('t212-dividends');
+    if (!box || !data || typeof data.year_total !== 'number') return;
+
+    setText('div-year-label', `Dividendy ${data.year}`);
+    setText('div-year', formatMoney(data.year_total, data.currency));
+    $('div-year').parentElement.title =
+        `Výplat v roce ${data.year}: ${data.year_count} · za posledních 12 měsíců ${formatMoney(data.last_12m, data.currency)}`;
+
+    const last = data.last;
+    const lastEl = $('div-last');
+    if (last) {
+        lastEl.textContent = `${last.ticker} · ${formatMoney(last.amount, data.currency)}`;
+        const day = new Date(`${last.date}T12:00:00`);
+        lastEl.parentElement.title = Number.isNaN(day.getTime()) ? '' : `Vyplaceno ${fxDateFormatter.format(day)}`;
+    } else {
+        lastEl.textContent = '--';
+        lastEl.parentElement.title = '';
+    }
+    box.hidden = false;
+}
+
 function renderWeather(data, status) {
     if (data) {
         setText('weather-temp', `${data.temp}°C`);
@@ -728,6 +791,8 @@ function renderExternal(data) {
         () => renderNewsCard('stock', data.stock_news, status.stock_news),
         () => renderAIBrief(data.ai_brief, status.ai_brief),
         () => renderSP500(data.sp500, status.sp500),
+        () => renderFx(data.fx),
+        () => renderDividends(data.trading212_dividends),
         () => {
             setChange('t212-alltime', data.trading212?.alltime_percent);
             setChange('t212-today', data.trading212?.today_percent);

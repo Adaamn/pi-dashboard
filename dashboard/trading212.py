@@ -14,7 +14,8 @@ from .util import (
 )
 
 
-API_BASE = 'https://live.trading212.com/api/v0'
+API_PREFIX = '/api/v0'
+API_BASE = 'https://live.trading212.com' + API_PREFIX
 
 SNAPSHOT_FILE = os.path.join(STATE_DIR, 't212_midnight.json')
 SECTOR_CACHE_FILE = os.path.join(STATE_DIR, 't212_sector_cache.json')
@@ -24,6 +25,8 @@ INSTRUMENTS_MAX_AGE = timedelta(hours=24)
 INSTRUMENT_FIELDS = ('name', 'shortName', 'isin', 'type')
 SECTOR_MISS_RETRY = timedelta(hours=24)
 SECTOR_LOOKUP_BUDGET_SECONDS = 30
+DIVIDENDS_PAGE_LIMIT = 50
+DIVIDENDS_MAX_PAGES = 10
 
 ETF_LABEL = 'ETF / fondy'
 UNCLASSIFIED_LABEL = 'Nezařazeno'
@@ -94,6 +97,8 @@ def _get_json(path, timeout=10):
     response = requests.get(API_BASE + path, auth=_auth(), timeout=timeout)
     if response.status_code == 401:
         raise SourceError('Trading 212 odmítl API klíč (HTTP 401)')
+    if response.status_code == 403:
+        raise SourceError('Trading 212: API klíč nemá potřebné oprávnění (HTTP 403)')
     if response.status_code == 429:
         raise SourceError('Trading 212: překročen limit požadavků')
     response.raise_for_status()
@@ -135,6 +140,80 @@ def fetch_summary():
         'alltime_percent': unrealized / invested * 100 if invested else 0.0,
         'today_percent': pnl_today / base * 100 if base else 0.0,
     }
+
+
+def _year_start(now):
+    return now.replace(month=1, day=1, hour=0, minute=0, second=0, microsecond=0)
+
+
+def _api_path(path):
+    return path[len(API_PREFIX):] if path.startswith(API_PREFIX) else path
+
+
+def fetch_dividend_items(since):
+    items = []
+    path = f'/equity/history/dividends?limit={DIVIDENDS_PAGE_LIMIT}'
+    for _ in range(DIVIDENDS_MAX_PAGES):
+        payload = _get_json(path) or {}
+        page = [item for item in payload.get('items') or [] if isinstance(item, dict)]
+        items.extend(page)
+        dates = [d for d in (parse_iso(item.get('paidOn')) for item in page) if d]
+        next_path = payload.get('nextPagePath')
+        if not page or not next_path or (dates and min(dates) < since):
+            break
+        path = _api_path(next_path)
+    return items
+
+
+def dividend_label(item, instruments_map):
+    instrument = item.get('instrument') if isinstance(item.get('instrument'), dict) else {}
+    ticker = instrument.get('ticker') or item.get('ticker') or ''
+    short = (instruments_map.get(ticker) or {}).get('shortName')
+    return short or ticker.split('_')[0] or instrument.get('name') or '?'
+
+
+def summarize_dividends(items, now, label=lambda item: item.get('ticker') or '?'):
+    year_start = _year_start(now)
+    year_ago = now - timedelta(days=365)
+    year_total = last_12m = 0.0
+    year_count = 0
+    latest = None
+    currency = None
+
+    for item in items:
+        paid = parse_iso(item.get('paidOn'))
+        amount = _num(item.get('amount'))
+        if paid is None or not amount:
+            continue
+        currency = currency or item.get('currency')
+        if paid >= year_start:
+            year_total += amount
+            year_count += 1
+        if paid >= year_ago:
+            last_12m += amount
+        if amount > 0 and (latest is None or paid > latest[0]):
+            latest = (paid, item, amount)
+
+    last = None
+    if latest:
+        paid, item, amount = latest
+        last = {'ticker': label(item), 'amount': round(amount, 2), 'date': paid.date().isoformat()}
+
+    return {
+        'currency': currency,
+        'year': year_start.year,
+        'year_total': round(year_total, 2),
+        'year_count': year_count,
+        'last_12m': round(last_12m, 2),
+        'last': last,
+    }
+
+
+def fetch_dividends():
+    now = now_local()
+    items = fetch_dividend_items(min(_year_start(now), now - timedelta(days=365)))
+    instruments = get_instruments_map() if items else {}
+    return summarize_dividends(items, now, lambda item: dividend_label(item, instruments))
 
 
 _instruments = {'data': None, 'loaded_at': None}
