@@ -258,7 +258,89 @@ h1 {
 }
 
 .temp-path { stroke: var(--accent-blue); }
+.cpu-path { stroke: var(--accent-purple); }
 .ram-path { stroke: var(--accent-green); }
+
+.wide-card {
+    grid-column: 1 / -1;
+    align-items: stretch;
+}
+
+.card-header {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
+
+.card-meta {
+    font-size: 0.8rem;
+    color: var(--text-muted);
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.pi-metrics {
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 12px;
+}
+
+.pi-metric {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    min-width: 0;
+}
+
+.metric-label {
+    font-size: 0.75rem;
+    color: var(--text-muted);
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    margin-bottom: 4px;
+}
+
+.pi-metric .gauge-container {
+    width: 130px;
+    height: 76px;
+    margin-bottom: 2px;
+}
+
+.pi-metric .gauge-value {
+    font-size: 1.35rem;
+}
+
+.metric-sub {
+    font-size: 0.78rem;
+    color: var(--text-muted);
+    min-height: 1.2em;
+    margin-top: 3px;
+    white-space: nowrap;
+}
+
+.pi-metric .sparkline-container {
+    height: 28px;
+}
+
+.finance-sections {
+    display: grid;
+    grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.6fr) minmax(0, 1.3fr);
+}
+
+.finance-section {
+    display: flex;
+    flex-direction: column;
+    min-width: 0;
+    padding: 0 18px;
+}
+
+.finance-section:first-child { padding-left: 0; }
+.finance-section:last-child { padding-right: 0; }
+
+.finance-section + .finance-section {
+    border-left: 1px solid rgba(255, 255, 255, 0.08);
+}
 
 .love-card {
     border-color: rgba(255, 123, 114, 0.3);
@@ -311,10 +393,6 @@ h1 {
     min-width: 38px;
     text-align: right;
     font-variant-numeric: tabular-nums;
-}
-
-.sector-card {
-    align-items: stretch;
 }
 
 .sector-chart-layout {
@@ -373,16 +451,14 @@ h1 {
     font-variant-numeric: tabular-nums;
 }
 
-.sp500-card {
-    justify-content: flex-start;
+.sp500-section {
     overflow: hidden;
 }
 
-.sp500-card .card-title { margin-bottom: 8px; }
-
-.sp500-card .stat-value {
+.sp500-value {
     color: var(--accent-green);
     font-size: 1.8rem;
+    text-align: left;
     margin-bottom: 6px;
 }
 
@@ -403,8 +479,16 @@ h1 {
     display: block;
 }
 
-.ai-card {
+.brief-row {
     grid-column: 1 / -1;
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    min-width: 0;
+    align-items: stretch;
+}
+
+.ai-card {
     align-items: flex-start;
     text-align: left;
     background: linear-gradient(135deg, rgba(22, 27, 34, 0.8), rgba(30, 45, 65, 0.4));
@@ -430,6 +514,99 @@ h1 {
 }
 
 .ai-text.muted {
+    color: var(--text-muted);
+}
+
+.weather-card {
+    align-items: stretch;
+    text-align: left;
+}
+
+.weather-hourly {
+    display: grid;
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+    gap: 6px;
+    padding-bottom: 12px;
+    margin-bottom: 10px;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+}
+
+.weather-hourly:empty {
+    display: none;
+}
+
+.weather-hour {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 3px;
+    padding: 6px 0;
+    border-radius: 10px;
+    font-variant-numeric: tabular-nums;
+}
+
+.weather-hour.is-now {
+    background: rgba(88, 166, 255, 0.08);
+}
+
+.weather-hour-time {
+    color: var(--text-muted);
+    font-size: 0.72rem;
+}
+
+.weather-hour.is-now .weather-hour-time {
+    color: var(--accent-blue);
+    font-weight: 700;
+}
+
+.weather-icon {
+    font-size: 1.3rem;
+    line-height: 1.2;
+}
+
+.weather-hour-temp {
+    font-size: 0.95rem;
+    font-weight: 700;
+}
+
+.weather-rain {
+    min-height: 1em;
+    color: #79c0ff;
+    font-size: 0.7rem;
+    font-variant-numeric: tabular-nums;
+    white-space: nowrap;
+}
+
+.weather-daily {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+}
+
+.weather-day {
+    display: grid;
+    grid-template-columns: 3.4rem 1.8rem 1fr auto;
+    align-items: center;
+    gap: 8px;
+    padding: 4px 0;
+    font-size: 0.88rem;
+    font-variant-numeric: tabular-nums;
+}
+
+.weather-day-label {
+    font-weight: 700;
+}
+
+.weather-day .weather-icon {
+    font-size: 1.1rem;
+    text-align: center;
+}
+
+.weather-day-temps {
+    white-space: nowrap;
+}
+
+.weather-day-min {
     color: var(--text-muted);
 }
 
@@ -513,6 +690,10 @@ h1 {
 }
 
 .news-desc {
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 4;
+    overflow: hidden;
     margin: 0;
     color: var(--text-muted);
     font-size: 0.84rem;
@@ -520,13 +701,61 @@ h1 {
     overflow-wrap: anywhere;
 }
 
+.news-stack {
+    display: grid;
+    min-width: 0;
+}
+
+.news-slide {
+    grid-area: 1 / 1;
+    min-width: 0;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.6s ease, visibility 0s linear 0.6s;
+}
+
+.news-slide.is-active {
+    opacity: 1;
+    visibility: visible;
+    transition: opacity 0.6s ease 0.15s, visibility 0s;
+}
+
 .news-footer {
-    display: flex;
+    display: grid;
+    grid-template-columns: 1fr auto 1fr;
     align-items: center;
-    justify-content: space-between;
     gap: 10px;
     margin-top: auto;
     padding-top: 12px;
+}
+
+.news-footer .news-link {
+    justify-self: end;
+}
+
+.news-dots {
+    display: flex;
+    gap: 6px;
+}
+
+.news-dot {
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: rgba(255, 255, 255, 0.18);
+    transition: background 0.4s ease, transform 0.4s ease;
+}
+
+.news-dot.is-active {
+    background: var(--news-accent);
+    transform: scale(1.3);
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .news-slide,
+    .news-slide.is-active {
+        transition: none;
+    }
 }
 
 .news-category {
@@ -692,9 +921,36 @@ h1 {
 }
 
 @media (max-width: 700px) {
-    .news-row {
+    .news-row,
+    .brief-row {
         grid-template-columns: 1fr;
     }
+
+    .pi-metrics {
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        row-gap: 16px;
+    }
+
+    .finance-sections {
+        grid-template-columns: 1fr;
+    }
+
+    .finance-section,
+    .finance-section:first-child,
+    .finance-section:last-child {
+        padding: 14px 0;
+    }
+
+    .finance-section:first-child { padding-top: 0; }
+    .finance-section:last-child { padding-bottom: 0; }
+
+    .finance-section + .finance-section {
+        border-left: none;
+        border-top: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .sp500-chart-container { min-height: 90px; }
+    .sector-donut { width: 100px; height: 100px; }
 }
 
 @media (min-width: 1200px) {
@@ -723,11 +979,10 @@ h1 {
     .sparkline-container { height: 28px; margin-top: 2px; }
 
     .stat-value { margin-bottom: 6px; }
-    .sp500-card .stat-value { font-size: 1.5rem; }
+    .sp500-value { font-size: 1.5rem; }
     .stat-rows { gap: 4px; }
     .anniversary-progress { margin-top: 8px; }
-
-    .sector-card { grid-column: span 2; }
+
     .sector-donut { width: 118px; height: 118px; }
     .sector-chart-layout { gap: 12px; }
 

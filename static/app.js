@@ -8,6 +8,7 @@ const DAY_MS = 24 * 60 * 60 * 1000;
 const HARDWARE_INTERVAL_MS = 5000;
 const EXTERNAL_INTERVAL_MS = 60000;
 const STALE_AFTER_MS = 3 * 60 * 1000;
+const NEWS_ROTATE_MS = Math.max(Number(CONFIG.news_rotate_seconds) || 20, 5) * 1000;
 const SVG_NS = 'http://www.w3.org/2000/svg';
 
 const SECTOR_COLORS = {
@@ -36,7 +37,8 @@ const state = {
     sp500History: [],
     lastOk: { hardware: null, external: null },
     failing: { hardware: false, external: false },
-    sourceStatus: {}
+    sourceStatus: {},
+    news: {}
 };
 
 const $ = id => document.getElementById(id);
@@ -238,22 +240,28 @@ function renderHardware(data) {
     if (typeof data.temperature === 'number') {
         setText('temp-val', `${data.temperature}°C`);
         renderGauge('temp-gauge-svg', (data.temperature - 20) / (85 - 20) * 100);
+        setText('temp-detail', data.temperature >= 75 ? 'vysoká ⚠' : data.temperature >= 60 ? 'zvýšená' : 'v normě');
     } else {
         setText('temp-val', '--°C');
         renderGauge('temp-gauge-svg', 0);
+        setText('temp-detail', 'nedostupná');
     }
     updateSparkline(data.temp_history, 'temp-sparkline', 20, 85);
-    setText('cpu-detail', `Zátěž ${Math.round(data.cpu_percent)} %`);
 
-    setText('ram-val', `${data.ram_percent}%`);
-    setText('ram-detail', `${data.ram_used.toFixed(1)} GB / ${data.ram_total.toFixed(1)} GB`);
+    setText('cpu-val', `${Math.round(data.cpu_percent)}%`);
+    renderGauge('cpu-gauge-svg', data.cpu_percent);
+    updateSparkline(data.cpu_history, 'cpu-sparkline', 0, 100);
+
+    setText('ram-val', `${Math.round(data.ram_percent)}%`);
+    setText('ram-detail', `${data.ram_used.toFixed(1)} / ${data.ram_total.toFixed(1)} GB`);
     renderGauge('ram-gauge-svg', data.ram_percent);
     updateSparkline(data.ram_history, 'ram-sparkline', 0, 100);
 
-    setText('disk-val', `${data.disk_percent}%`);
-    setText('disk-detail', `${data.disk_used.toFixed(1)} GB / ${data.disk_total.toFixed(1)} GB`);
+    setText('disk-val', `${Math.round(data.disk_percent)}%`);
+    setText('disk-detail', `${Math.round(data.disk_used)} / ${Math.round(data.disk_total)} GB`);
     renderGauge('disk-gauge-svg', data.disk_percent);
-    setText('uptime-detail', `Uptime ${data.uptime}`);
+
+    setText('pi-uptime', `Uptime ${data.uptime}`);
 }
 
 async function refreshHardware() {
@@ -450,25 +458,96 @@ function renderSP500(data, status) {
     drawSP500Chart(data.history);
 }
 
-function renderNewsCard(prefix, data, status) {
-    if (!data) {
-        if (status?.error) setText(`${prefix}-desc`, status.error);
-        return;
-    }
-    setText(`${prefix}-title`, data.title);
-    setText(`${prefix}-desc`, data.description || '');
-    setText(`${prefix}-time`, formatRelativeTime(data.published) || 'Aktuální zpráva');
+const newsKey = item => item ? `${item.link || ''}|${item.title}|${item.description || ''}` : '';
+
+function createNewsSlide(title, description) {
+    const slide = document.createElement('div');
+    slide.className = 'news-slide';
+
+    const headline = document.createElement('div');
+    headline.className = 'news-headline';
+    headline.textContent = title;
+
+    const desc = document.createElement('div');
+    desc.className = 'news-desc';
+    desc.textContent = description || '';
+
+    slide.append(headline, desc);
+    return slide;
+}
+
+function showNews(prefix) {
+    const feed = state.news[prefix];
+    const stack = $(`${prefix}-stack`);
+    if (!feed || !stack) return;
+
+    stack.querySelectorAll('.news-slide').forEach((slide, i) => {
+        slide.classList.toggle('is-active', i === feed.index);
+    });
+    $(`${prefix}-dots`)?.querySelectorAll('.news-dot').forEach((dot, i) => {
+        dot.classList.toggle('is-active', i === feed.index);
+    });
+
+    const item = feed.items[feed.index];
+    setText(`${prefix}-time`, formatRelativeTime(item?.published) || 'Aktuální zpráva');
 
     const link = $(`${prefix}-link`);
     if (link) {
-        if (data.link && /^https?:\/\//i.test(data.link)) {
-            link.href = data.link;
+        if (item?.link && /^https?:\/\//i.test(item.link)) {
+            link.href = item.link;
             link.hidden = false;
         } else {
             link.removeAttribute('href');
             link.hidden = true;
         }
     }
+}
+
+function renderNewsCard(prefix, data, status) {
+    const stack = $(`${prefix}-stack`);
+    if (!stack) return;
+
+    const items = (Array.isArray(data) ? data : data ? [data] : []).filter(item => item?.title);
+    const feed = state.news[prefix] ||= { items: [], index: 0 };
+
+    if (!items.length) {
+        if (status?.error && !feed.items.length) {
+            const slide = createNewsSlide('Zprávy nejsou dostupné', status.error);
+            slide.classList.add('is-active');
+            stack.replaceChildren(slide);
+        }
+        return;
+    }
+
+    const unchanged = items.length === feed.items.length
+        && items.every((item, i) => newsKey(item) === newsKey(feed.items[i]));
+
+    if (!unchanged) {
+        const currentKey = newsKey(feed.items[feed.index]);
+        const keptIndex = items.findIndex(item => newsKey(item) === currentKey);
+        feed.items = items;
+        feed.index = Math.max(keptIndex, 0);
+
+        stack.replaceChildren(...items.map(item => createNewsSlide(item.title, item.description)));
+
+        const dots = $(`${prefix}-dots`);
+        if (dots) {
+            dots.replaceChildren(...(items.length > 1 ? items.map(() => {
+                const dot = document.createElement('span');
+                dot.className = 'news-dot';
+                return dot;
+            }) : []));
+        }
+    }
+
+    showNews(prefix);
+}
+
+function rotateNews(prefix) {
+    const feed = state.news[prefix];
+    if (!feed || feed.items.length < 2) return;
+    feed.index = (feed.index + 1) % feed.items.length;
+    showNews(prefix);
 }
 
 function renderAIBrief(text, status) {
@@ -483,12 +562,74 @@ function renderAIBrief(text, status) {
     setText('ai-brief-time', status?.updated ? `· ${timeFormatter.format(new Date(status.updated))}` : '');
 }
 
+const RAIN_THRESHOLD = 20;
+
+function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined && text !== null) node.textContent = text;
+    return node;
+}
+
+const formatTemp = value => typeof value === 'number' ? `${Math.round(value)}°` : '--';
+const formatRain = value => typeof value === 'number' && value >= RAIN_THRESHOLD ? `💧 ${value} %` : '';
+
+function weatherHour(label, icon, temp, rain, isNow = false) {
+    const hour = el('div', isNow ? 'weather-hour is-now' : 'weather-hour');
+    hour.append(
+        el('span', 'weather-hour-time', label),
+        el('span', 'weather-icon', icon),
+        el('span', 'weather-hour-temp', formatTemp(temp)),
+        el('span', 'weather-rain', formatRain(rain))
+    );
+    return hour;
+}
+
+function renderForecast(data) {
+    const hourly = $('weather-hourly');
+    const daily = $('weather-daily');
+    if (!hourly || !daily) return;
+
+    const hours = Array.isArray(data.hourly) ? data.hourly : [];
+    hourly.replaceChildren(
+        weatherHour('Teď', data.icon, data.temp, data.rain, true),
+        ...hours.map(h => weatherHour(h.time, h.icon, h.temp, h.rain))
+    );
+
+    const days = Array.isArray(data.daily) ? data.daily : [];
+    daily.replaceChildren(...days.map(day => {
+        const row = el('div', 'weather-day');
+        row.title = day.desc || '';
+        const temps = el('span', 'weather-day-temps');
+        temps.append(
+            el('span', 'weather-day-max', formatTemp(day.max)),
+            document.createTextNode(' / '),
+            el('span', 'weather-day-min', formatTemp(day.min))
+        );
+        row.append(
+            el('span', 'weather-day-label', day.label),
+            el('span', 'weather-icon', day.icon),
+            temps,
+            el('span', 'weather-rain', formatRain(day.rain))
+        );
+        return row;
+    }));
+
+    const sun = [data.sunrise && `☀ ${data.sunrise}`, data.sunset && `☾ ${data.sunset}`].filter(Boolean);
+    setText('weather-sun', sun.join('   '));
+}
+
 function renderWeather(data, status) {
     if (data) {
         setText('weather-temp', `${data.temp}°C`);
         setText('weather-desc', data.desc);
+        renderForecast(data);
     } else if (status?.error) {
         setText('weather-desc', 'Počasí nedostupné');
+        const daily = $('weather-daily');
+        if (daily && !daily.querySelector('.weather-day')) {
+            daily.replaceChildren(el('div', 'stat-sub stat-sub-left', status.error));
+        }
     }
 }
 
@@ -713,6 +854,8 @@ setInterval(updateAnniversary, 60 * 1000);
 setInterval(refreshHardware, HARDWARE_INTERVAL_MS);
 setInterval(refreshExternal, EXTERNAL_INTERVAL_MS);
 setInterval(updateStatus, 30 * 1000);
+setInterval(() => rotateNews('stock'), NEWS_ROTATE_MS);
+setTimeout(() => setInterval(() => rotateNews('news'), NEWS_ROTATE_MS), NEWS_ROTATE_MS / 2);
 
 window.addEventListener('resize', scheduleFit);
 

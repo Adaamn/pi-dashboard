@@ -8,6 +8,7 @@ from .util import SourceError, log, now_local
 
 INPUT_SOURCES = ('weather', 'stock_news', 'news', 'calendar', 'sp500')
 DAY_LABELS = {0: 'DNES', 1: 'ZÍTRA', 2: 'POZÍTŘÍ', 3: 'ZA 3 DNY'}
+PROMPT_NEWS_LIMIT = 3
 
 
 def calendar_lines(events, today):
@@ -25,15 +26,39 @@ def calendar_lines(events, today):
     return lines
 
 
+def news_text(items, limit=PROMPT_NEWS_LIMIT):
+    if isinstance(items, dict):
+        items = [items]
+    lines = []
+    for item in (items or [])[:limit]:
+        title = item.get('title')
+        if not title:
+            continue
+        description = item.get('description')
+        lines.append(f'  - {title}: {description}' if description else f'  - {title}')
+    return '\n' + '\n'.join(lines) if lines else ' nedostupné'
+
+
+def _forecast_day(day):
+    parts = [f"{day['label'].lower()}: {day['desc']}"]
+    if day.get('max') is not None and day.get('min') is not None:
+        parts.append(f"{day['min']:.0f} až {day['max']:.0f} °C")
+    if day.get('rain') is not None:
+        parts.append(f"šance na srážky {day['rain']} %")
+    return ', '.join(parts)
+
+
+def weather_text(weather):
+    if not weather:
+        return 'nedostupné'
+    lines = [f"teď {weather['temp']}°C, {weather['desc']}"]
+    lines += [_forecast_day(day) for day in (weather.get('daily') or [])[:2]]
+    return '; '.join(lines)
+
+
 def build_prompt(data, now):
-    weather = data.get('weather')
-    stock_news = data.get('stock_news')
-    news = data.get('news')
     sp500 = data.get('sp500')
 
-    weather_text = f"{weather['temp']}°C, {weather['desc']}" if weather else 'nedostupné'
-    stock_text = f"{stock_news['title']}: {stock_news['description']}" if stock_news else 'nedostupné'
-    news_text = f"{news['title']}: {news['description']}" if news else 'nedostupné'
     sp500_text = (
         f"{sp500['price']:.0f} bodů (den: {sp500['change_1d']:+.2f} %, týden: {sp500['change_7d']:+.2f} %)"
         if sp500 else 'nedostupné'
@@ -50,10 +75,10 @@ def build_prompt(data, now):
 Právě teď je: {now.strftime('%d.%m.%Y %H:%M')}
 
 Data z mého systému:
-- Počasí: {weather_text}
-- Zprávy z akciových trhů: {stock_text}
+- Počasí: {weather_text(data.get('weather'))}
+- Zprávy z akciových trhů:{news_text(data.get('stock_news'))}
 - Index S&P 500: {sp500_text}
-- Aktuální zpráva: {news_text}
+- Aktuální zprávy:{news_text(data.get('news'))}
 - Kalendář:
 {calendar_text}
 

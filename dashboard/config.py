@@ -17,9 +17,12 @@ def env(name, default=''):
     return value.strip()
 
 
-def env_float(name, default):
+def env_float(name, default=None):
+    raw = env(name)
+    if not raw:
+        return default
     try:
-        return float(env(name, str(default)))
+        return float(raw.replace(',', '.'))
     except ValueError:
         return default
 
@@ -54,18 +57,22 @@ HOST = env('HOST', '0.0.0.0')
 PORT = env_int('PORT', 5000)
 
 USER_NAME = env('USER_NAME')
-DASHBOARD_TITLE = env('DASHBOARD_TITLE', 'Z.P.')
-ANNIVERSARY_DATE = _parse_date(env('ANNIVERSARY_DATE', '2026-07-01'))
-ALARMS = _parse_alarms(env('ALARMS', '6:00,7:00,8:00'))
+DASHBOARD_TITLE = env('DASHBOARD_TITLE', 'PI Dashboard')
+ANNIVERSARY_DATE = _parse_date(env('ANNIVERSARY_DATE'))
+ALARMS = _parse_alarms(env('ALARMS'))
 
-WEATHER_LAT = env_float('WEATHER_LAT', 50.0755)
-WEATHER_LON = env_float('WEATHER_LON', 14.4378)
+WEATHER_LAT = env_float('WEATHER_LAT')
+WEATHER_LON = env_float('WEATHER_LON')
 
 AI_MODEL = env('AI_MODEL', 'claude-haiku-5-5')
+
+NEWS_COUNT = min(max(env_int('NEWS_COUNT', 5), 1), 10)
+NEWS_ROTATE_SECONDS = max(env_int('NEWS_ROTATE_SECONDS', 20), 5)
 
 CLIENT_CONFIG = {
     'title': DASHBOARD_TITLE,
     'timezone': TIMEZONE_NAME,
     'anniversary': ANNIVERSARY_DATE,
     'alarms': ALARMS,
+    'news_rotate_seconds': NEWS_ROTATE_SECONDS,
 }

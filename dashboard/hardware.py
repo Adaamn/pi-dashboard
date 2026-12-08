@@ -10,6 +10,7 @@ THERMAL_ZONE = '/sys/class/thermal/thermal_zone0/temp'
 _lock = threading.Lock()
 _temp_history = deque(maxlen=HISTORY_POINTS)
 _ram_history = deque(maxlen=HISTORY_POINTS)
+_cpu_history = deque(maxlen=HISTORY_POINTS)
 
 psutil.cpu_percent(interval=None)
 
@@ -39,8 +40,10 @@ def sample():
         if temperature is not None:
             _temp_history.append(temperature)
         _ram_history.append(ram.percent)
+        _cpu_history.append(round(cpu, 1))
         temp_history = list(_temp_history)
         ram_history = list(_ram_history)
+        cpu_history = list(_cpu_history)
 
     return {
         'temperature': temperature,
@@ -50,6 +53,7 @@ def sample():
         'ram_percent': ram.percent,
         'temp_history': temp_history,
         'ram_history': ram_history,
+        'cpu_history': cpu_history,
         'disk_percent': disk.percent,
         'disk_used': round(disk.used / 1024 ** 3, 1),
         'disk_total': round(disk.total / 1024 ** 3, 1),

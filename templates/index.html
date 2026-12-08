@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>{{ client_config.title }} · PI Dashboard</title>
+    <title>{{ client_config.title }}{% if client_config.title != 'PI Dashboard' %} · PI Dashboard{% endif %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ asset_version }}">
 </head>
 <body>
@@ -28,92 +28,114 @@
 
         <main class="dashboard-container">
             <div class="dashboard-grid">
-                <section class="card">
-                    <div class="card-title">CPU</div>
-                    <div class="gauge-container">
-                        <svg class="gauge-svg" viewBox="0 0 120 70" id="temp-gauge-svg"></svg>
-                        <div class="gauge-value" id="temp-val">--°C</div>
+                <section class="card wide-card pi-card">
+                    <div class="card-header">
+                        <div class="card-title">Raspberry Pi</div>
+                        <span class="card-meta" id="pi-uptime">Uptime --</span>
                     </div>
-                    <div class="stat-sub" id="cpu-detail">Zátěž -- %</div>
-                    <div class="sparkline-container">
-                        <svg class="sparkline-svg" viewBox="0 0 200 40">
-                            <polyline id="temp-sparkline" class="sparkline-path temp-path" points="" />
-                        </svg>
-                    </div>
-                </section>
-
-                <section class="card">
-                    <div class="card-title">Využití RAM</div>
-                    <div class="gauge-container">
-                        <svg class="gauge-svg" viewBox="0 0 120 70" id="ram-gauge-svg"></svg>
-                        <div class="gauge-value" id="ram-val">--%</div>
-                    </div>
-                    <div class="stat-sub" id="ram-detail">-- GB / -- GB</div>
-                    <div class="sparkline-container">
-                        <svg class="sparkline-svg" viewBox="0 0 200 40">
-                            <polyline id="ram-sparkline" class="sparkline-path ram-path" points="" />
-                        </svg>
-                    </div>
-                </section>
-
-                <section class="card">
-                    <div class="card-title">Úložiště Pi</div>
-                    <div class="gauge-container">
-                        <svg class="gauge-svg" viewBox="0 0 120 70" id="disk-gauge-svg"></svg>
-                        <div class="gauge-value" id="disk-val">--%</div>
-                    </div>
-                    <div class="stat-sub" id="disk-detail">-- GB / -- GB</div>
-                    <div class="stat-sub" id="uptime-detail">Uptime --</div>
-                </section>
-
-                {% if client_config.anniversary %}
-                <section class="card love-card">
-                    <div class="card-title"><span class="heart-icon">❤️</span>Výročí</div>
-                    <div class="stat-value" id="love-countdown">Do výročí: --</div>
-                    <div class="stat-sub" id="love-together">-- dní spolu</div>
-                    <div class="anniversary-progress">
-                        <div class="anniversary-progress-track">
-                            <div class="anniversary-progress-fill" id="love-progress"></div>
+                    <div class="pi-metrics">
+                        <div class="pi-metric">
+                            <div class="metric-label">Teplota</div>
+                            <div class="gauge-container">
+                                <svg class="gauge-svg" viewBox="0 0 120 70" id="temp-gauge-svg"></svg>
+                                <div class="gauge-value" id="temp-val">--°C</div>
+                            </div>
+                            <div class="metric-sub" id="temp-detail"></div>
+                            <div class="sparkline-container">
+                                <svg class="sparkline-svg" viewBox="0 0 200 40">
+                                    <polyline id="temp-sparkline" class="sparkline-path temp-path" points="" />
+                                </svg>
+                            </div>
                         </div>
-                        <span id="love-progress-percent">--%</span>
+
+                        <div class="pi-metric">
+                            <div class="metric-label">CPU</div>
+                            <div class="gauge-container">
+                                <svg class="gauge-svg" viewBox="0 0 120 70" id="cpu-gauge-svg"></svg>
+                                <div class="gauge-value" id="cpu-val">--%</div>
+                            </div>
+                            <div class="metric-sub">zátěž</div>
+                            <div class="sparkline-container">
+                                <svg class="sparkline-svg" viewBox="0 0 200 40">
+                                    <polyline id="cpu-sparkline" class="sparkline-path cpu-path" points="" />
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="pi-metric">
+                            <div class="metric-label">RAM</div>
+                            <div class="gauge-container">
+                                <svg class="gauge-svg" viewBox="0 0 120 70" id="ram-gauge-svg"></svg>
+                                <div class="gauge-value" id="ram-val">--%</div>
+                            </div>
+                            <div class="metric-sub" id="ram-detail">-- / -- GB</div>
+                            <div class="sparkline-container">
+                                <svg class="sparkline-svg" viewBox="0 0 200 40">
+                                    <polyline id="ram-sparkline" class="sparkline-path ram-path" points="" />
+                                </svg>
+                            </div>
+                        </div>
+
+                        <div class="pi-metric">
+                            <div class="metric-label">Disk</div>
+                            <div class="gauge-container">
+                                <svg class="gauge-svg" viewBox="0 0 120 70" id="disk-gauge-svg"></svg>
+                                <div class="gauge-value" id="disk-val">--%</div>
+                            </div>
+                            <div class="metric-sub" id="disk-detail">-- / -- GB</div>
+                        </div>
                     </div>
                 </section>
-                {% endif %}
 
-                <section class="card">
-                    <div class="card-title">Trading 212</div>
-                    <div class="stat-rows stat-rows-large">
-                        <div><span class="stat-label">Celkem</span><span id="t212-alltime">--</span></div>
-                        <div><span class="stat-label">Dnes</span><span id="t212-today">--</span></div>
+                <section class="card wide-card finance-card">
+                    <div class="finance-sections">
+                        <div class="finance-section">
+                            <div class="card-title">Trading 212</div>
+                            <div class="stat-rows stat-rows-large">
+                                <div><span class="stat-label">Celkem</span><span id="t212-alltime">--</span></div>
+                                <div><span class="stat-label">Dnes</span><span id="t212-today">--</span></div>
+                            </div>
+                        </div>
+
+                        <div class="finance-section">
+                            <div class="card-title">Sektory portfolia</div>
+                            <div id="sector-list">
+                                <div class="stat-sub">Načítám sektory...</div>
+                            </div>
+                        </div>
+
+                        <div class="finance-section sp500-section">
+                            <div class="card-title">S&amp;P 500</div>
+                            <div class="stat-value sp500-value" id="sp500-val">Načítám...</div>
+                            <div class="stat-rows">
+                                <div><span class="stat-label">Den</span><span id="sp500-1d">--</span></div>
+                                <div><span class="stat-label">Týden</span><span id="sp500-7d">--</span></div>
+                                <div><span class="stat-label">Roční max.</span><span id="sp500-high">--</span></div>
+                            </div>
+                            <div class="sp500-chart-container">
+                                <canvas id="sp500-chart"></canvas>
+                            </div>
+                        </div>
                     </div>
                 </section>
 
-                <section class="card sector-card">
-                    <div class="card-title">Sektory portfolia</div>
-                    <div id="sector-list">
-                        <div class="stat-sub">Načítám sektory...</div>
-                    </div>
-                </section>
+                <div class="brief-row">
+                    <section class="card ai-card">
+                        <div class="card-title">✦ {{ client_config.title }} <span class="ai-brief-time" id="ai-brief-time"></span></div>
+                        <div class="ai-text" id="ai-brief-text">Generování přehledu...</div>
+                    </section>
 
-                <section class="card sp500-card">
-                    <div class="card-title">S&amp;P 500</div>
-                    <div class="stat-value" id="sp500-val">Načítám...</div>
-
-                    <div class="stat-rows">
-                        <div><span class="stat-label">Den</span><span id="sp500-1d">--</span></div>
-                        <div><span class="stat-label">Týden</span><span id="sp500-7d">--</span></div>
-                        <div><span class="stat-label">Roční max.</span><span id="sp500-high">--</span></div>
-                    </div>
-
-                    <div class="sp500-chart-container">
-                        <canvas id="sp500-chart"></canvas>
-                    </div>
-                </section>
-
-                <section class="card ai-card">
-                    <div class="card-title">✦ {{ client_config.title }} <span class="ai-brief-time" id="ai-brief-time"></span></div>
-                    <div class="ai-text" id="ai-brief-text">Generování přehledu...</div>
-                </section>
+                    <section class="card weather-card">
+                        <div class="card-header">
+                            <div class="card-title">Počasí</div>
+                            <span class="card-meta" id="weather-sun"></span>
+                        </div>
+                        <div class="weather-hourly" id="weather-hourly"></div>
+                        <div class="weather-daily" id="weather-daily">
+                            <div class="stat-sub stat-sub-left">Načítám předpověď...</div>
+                        </div>
+                    </section>
+                </div>
 
                 <div class="news-row">
                     <article class="card news-card stock-news">
@@ -121,10 +143,15 @@
                             <div class="news-source"><span class="news-source-dot"></span>Akcie a trhy</div>
                             <span class="news-time" id="stock-time">Aktuální zpráva</span>
                         </div>
-                        <div class="news-headline" id="stock-title">Načítám akciovou zprávu...</div>
-                        <div class="news-desc" id="stock-desc">Čekám na data z RSS.</div>
+                        <div class="news-stack" id="stock-stack">
+                            <div class="news-slide is-active">
+                                <div class="news-headline">Načítám akciové zprávy...</div>
+                                <div class="news-desc">Čekám na data z RSS.</div>
+                            </div>
+                        </div>
                         <div class="news-footer">
                             <span class="news-category">Finanční trhy</span>
+                            <div class="news-dots" id="stock-dots"></div>
                             <a class="news-link" id="stock-link" target="_blank" rel="noopener noreferrer" hidden>Celý článek ↗</a>
                         </div>
                     </article>
@@ -134,10 +161,15 @@
                             <div class="news-source"><span class="news-source-dot"></span>Seznam Zprávy</div>
                             <span class="news-time" id="news-time">Aktuální zpráva</span>
                         </div>
-                        <div class="news-headline" id="news-title">Načítám nejnovější zprávu...</div>
-                        <div class="news-desc" id="news-desc">Čekám na data z RSS.</div>
+                        <div class="news-stack" id="news-stack">
+                            <div class="news-slide is-active">
+                                <div class="news-headline">Načítám nejnovější zprávy...</div>
+                                <div class="news-desc">Čekám na data z RSS.</div>
+                            </div>
+                        </div>
                         <div class="news-footer">
                             <span class="news-category">Domácí a zahraniční</span>
+                            <div class="news-dots" id="news-dots"></div>
                             <a class="news-link" id="news-link" target="_blank" rel="noopener noreferrer" hidden>Celý článek ↗</a>
                         </div>
                     </article>
@@ -151,6 +183,20 @@
                         <div class="stat-sub stat-sub-left">Načítám události...</div>
                     </div>
                 </section>
+
+                {% if client_config.anniversary %}
+                <section class="card sidebar-card love-card">
+                    <div class="card-title"><span class="heart-icon">❤️</span>Výročí</div>
+                    <div class="stat-value" id="love-countdown">Do výročí: --</div>
+                    <div class="stat-sub" id="love-together">-- dní spolu</div>
+                    <div class="anniversary-progress">
+                        <div class="anniversary-progress-track">
+                            <div class="anniversary-progress-fill" id="love-progress"></div>
+                        </div>
+                        <span id="love-progress-percent">--%</span>
+                    </div>
+                </section>
+                {% endif %}
 
                 {% if client_config.alarms %}
                 <section class="card sidebar-card">

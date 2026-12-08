@@ -4,6 +4,7 @@ from email.utils import parsedate_to_datetime
 
 import requests
 
+from .config import NEWS_COUNT
 from .util import BROWSER_HEADERS, SourceError, to_local
 
 SEZNAM_RSS = 'https://www.seznamzpravy.cz/rss/nejnovejsi'
@@ -51,13 +52,7 @@ def _published(value):
         return None
 
 
-def parse_first_item(content):
-    text = _decode(content)
-    match = re.search(r'<item\b[^>]*>(.*?)</item>', text, re.DOTALL | re.IGNORECASE)
-    if not match:
-        raise SourceError('RSS neobsahuje žádné zprávy')
-
-    item = match.group(1)
+def _parse_item(item):
     link = _tag(item, 'link') or _tag(item, 'guid')
     return {
         'title': _tag(item, 'title') or 'Aktuální zpráva',
@@ -67,15 +62,34 @@ def parse_first_item(content):
     }
 
 
-def fetch_first_item(url):
+def parse_items(content, limit=NEWS_COUNT):
+    text = _decode(content)
+    raw_items = re.findall(r'<item\b[^>]*>(.*?)</item>', text, re.DOTALL | re.IGNORECASE)
+    if not raw_items:
+        raise SourceError('RSS neobsahuje žádné zprávy')
+
+    items, seen = [], set()
+    for raw in raw_items:
+        item = _parse_item(raw)
+        key = item['link'] or item['title']
+        if key in seen:
+            continue
+        seen.add(key)
+        items.append(item)
+        if len(items) >= limit:
+            break
+    return items
+
+
+def fetch_items(url):
     response = requests.get(url, headers=BROWSER_HEADERS, timeout=8)
     response.raise_for_status()
-    return parse_first_item(response.content)
+    return parse_items(response.content)
 
 
 def fetch_news():
-    return fetch_first_item(SEZNAM_RSS)
+    return fetch_items(SEZNAM_RSS)
 
 
 def fetch_stock_news():
-    return fetch_first_item(KURZY_RSS)
+    return fetch_items(KURZY_RSS)
