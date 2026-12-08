@@ -20,6 +20,8 @@ class Source:
         self._updated = None
         self._error = None
         self._failures = 0
+        self._last_error = None
+        self._last_error_at = None
 
     def refresh_once(self):
         try:
@@ -46,6 +48,8 @@ class Source:
 
         with self._lock:
             self._error = message
+            self._last_error = message
+            self._last_error_at = now_local()
             self._failures += 1
             failures = self._failures
         self.attempted.set()
@@ -74,6 +78,8 @@ class Source:
                 'ok': self._error is None and self._updated is not None,
                 'updated': self._updated.isoformat(timespec='seconds') if self._updated else None,
                 'error': self._error,
+                'last_error': self._last_error,
+                'last_error_at': self._last_error_at.isoformat(timespec='seconds') if self._last_error_at else None,
             }
 
 

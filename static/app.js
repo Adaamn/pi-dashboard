@@ -38,7 +38,9 @@ const state = {
     lastOk: { hardware: null, external: null },
     failing: { hardware: false, external: false },
     sourceStatus: {},
-    news: {}
+    news: {},
+    system: null,
+    uptime: null
 };
 
 const $ = id => document.getElementById(id);
@@ -262,6 +264,7 @@ function renderHardware(data) {
     renderGauge('disk-gauge-svg', data.disk_percent);
 
     setText('pi-uptime', `Uptime ${data.uptime}`);
+    state.uptime = data.uptime;
 }
 
 async function refreshHardware() {
@@ -794,6 +797,9 @@ function renderExternal(data) {
         () => renderFx(data.fx),
         () => renderDividends(data.trading212_dividends),
         () => {
+            state.system = data.system || null;
+        },
+        () => {
             setChange('t212-alltime', data.trading212?.alltime_percent);
             setChange('t212-today', data.trading212?.today_percent);
         },
@@ -849,6 +855,78 @@ function updateStatus() {
     el.textContent = text;
     el.title = title;
     el.classList.toggle('offline', serverDown);
+
+    try {
+        renderSystem();
+    } catch (err) {
+        console.error('Vykreslení:', err);
+    }
+}
+
+function formatAgo(date) {
+    const minutes = Math.floor(Math.max(0, Date.now() - date.getTime()) / 60000);
+    if (minutes < 1) return 'právě teď';
+    if (minutes < 60) return `před ${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    if (hours < 24) return `před ${hours} h`;
+    return `před ${Math.floor(hours / 24)} d`;
+}
+
+function validDate(value) {
+    const date = value ? new Date(value) : null;
+    return date && !Number.isNaN(date.getTime()) ? date : null;
+}
+
+function setSysValue(id, text, tone, title = '') {
+    const node = $(id);
+    if (!node) return;
+    node.textContent = text;
+    node.className = tone ? `sys-value is-${tone}` : 'sys-value';
+    node.title = title;
+}
+
+function renderSystem() {
+    const sys = state.system;
+    if (!sys || !$('sys-uptime')) return;
+
+    const version = sys.version;
+    const started = validDate(sys.started);
+    setText('sys-version', `commit ${version?.commit || 'neznámý'}`);
+    $('sys-version').title = [
+        version && `${version.commit} · ${version.subject}`,
+        started && `Spuštěno ${formatAgo(started)}`
+    ].filter(Boolean).join('\n');
+
+    setSysValue('sys-uptime', state.uptime || '--');
+
+    const apis = Object.values(state.sourceStatus || {}).filter(Boolean);
+    const statuses = [...apis, sys.hardware].filter(Boolean);
+    const okCount = apis.filter(s => s.ok).length;
+    setSysValue(
+        'sys-sources',
+        `${okCount}/${apis.length} OK`,
+        okCount === apis.length ? 'ok' : 'warn',
+        apis.filter(s => !s.ok).map(s => `${s.label}: ${s.error || 'načítá se'}`).join('\n')
+    );
+
+    const failing = statuses.filter(s => s.error);
+    if (failing.length) {
+        setText('sys-error-label', 'Chyba');
+        setSysValue('sys-error', failing.map(s => s.label).join(', '), 'bad',
+            failing.map(s => `${s.label}: ${s.error}`).join('\n'));
+        return;
+    }
+
+    const past = statuses
+        .filter(s => validDate(s.last_error_at))
+        .sort((a, b) => validDate(b.last_error_at) - validDate(a.last_error_at))[0];
+    if (past) {
+        setText('sys-error-label', 'Poslední chyba');
+        setSysValue('sys-error', `${past.label} · ${formatAgo(validDate(past.last_error_at))}`, 'muted', past.last_error || '');
+    } else {
+        setText('sys-error-label', 'Chyby');
+        setSysValue('sys-error', 'OK', 'ok', 'Od spuštění žádná chyba');
+    }
 }
 
 function fitToScreen() {

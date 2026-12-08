@@ -6,7 +6,7 @@
     <title>{{ client_config.title }}{% if client_config.title != 'PI Dashboard' %} · PI Dashboard{% endif %}</title>
     <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}?v={{ asset_version }}">
 </head>
-<body>
+<body class="theme-{{ client_config.theme }}">
     <div id="fit-root">
         <header class="header-container">
             <h1>{{ client_config.title }}</h1>
@@ -209,6 +209,15 @@
                     <div class="alarms-list" id="alarms-list"></div>
                 </section>
                 {% endif %}
+
+                <section class="card sidebar-card system-card">
+                    <div class="sys-commit" id="sys-version">commit --</div>
+                    <div class="sys-stats">
+                        <div class="sys-stat"><span class="sys-label">Uptime</span><span class="sys-value" id="sys-uptime">--</span></div>
+                        <div class="sys-stat"><span class="sys-label">Zdroje</span><span class="sys-value" id="sys-sources">--</span></div>
+                        <div class="sys-stat"><span class="sys-label" id="sys-error-label">Chyby</span><span class="sys-value" id="sys-error">--</span></div>
+                    </div>
+                </section>
             </aside>
         </main>
     </div>

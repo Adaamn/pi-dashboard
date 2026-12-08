@@ -3,7 +3,7 @@ import os
 
 from flask import Flask, jsonify, render_template
 
-from dashboard import ai_brief, calendar_source, config, fx, hardware, markets, news, trading212, weather
+from dashboard import ai_brief, calendar_source, config, fx, hardware, markets, news, system, trading212, weather
 from dashboard.refresher import Refresher, Source
 
 logging.basicConfig(
@@ -70,6 +70,7 @@ def hardware_stats():
 def external_stats():
     payload = {name: refresher.value(name) for name in EXTERNAL_SOURCES}
     payload['status'] = {name: refresher.sources[name].status() for name in EXTERNAL_SOURCES}
+    payload['system'] = system.info(refresher.sources['hardware'].status())
     return jsonify(payload)
 
 

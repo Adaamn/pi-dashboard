@@ -66,6 +66,11 @@ WEATHER_LON = env_float('WEATHER_LON')
 
 AI_MODEL = env('AI_MODEL', 'claude-haiku-5-5')
 
+THEMES = ('classic', 'spider')
+THEME = env('THEME', 'classic').lower()
+if THEME not in THEMES:
+    THEME = 'classic'
+
 NEWS_COUNT = min(max(env_int('NEWS_COUNT', 5), 1), 10)
 NEWS_ROTATE_SECONDS = max(env_int('NEWS_ROTATE_SECONDS', 20), 5)
 
@@ -75,4 +80,5 @@ CLIENT_CONFIG = {
     'anniversary': ANNIVERSARY_DATE,
     'alarms': ALARMS,
     'news_rotate_seconds': NEWS_ROTATE_SECONDS,
+    'theme': THEME,
 }
