@@ -929,6 +929,17 @@ function renderSystem() {
     }
 }
 
+function fitCalendar() {
+    const items = [...document.querySelectorAll('#calendar-list .calendar-item')];
+    items.forEach(item => { item.hidden = false; });
+    const grid = document.querySelector('.dashboard-grid');
+    const sidebar = document.querySelector('.sidebar-right');
+    if (!grid || !sidebar || !document.documentElement.classList.contains('fit-active')) return;
+    for (let i = items.length - 1; i >= 3 && sidebar.offsetHeight > grid.offsetHeight; i--) {
+        items[i].hidden = true;
+    }
+}
+
 function fitToScreen() {
     const root = $('fit-root');
     const html = document.documentElement;
@@ -936,6 +947,7 @@ function fitToScreen() {
 
     if (window.innerWidth < 1200) {
         html.classList.remove('fit-active');
+        fitCalendar();
         root.style.width = '';
         root.style.transform = '';
         state.fitScale = 1;
@@ -944,6 +956,9 @@ function fitToScreen() {
     }
 
     html.classList.add('fit-active');
+    root.style.width = '100%';
+    root.style.transform = '';
+    fitCalendar();
 
     const cs = getComputedStyle(document.body);
     const available = window.innerHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom);
