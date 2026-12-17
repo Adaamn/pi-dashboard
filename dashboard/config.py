@@ -46,10 +46,6 @@ def _parse_alarms(raw):
     return alarms
 
 
-def _parse_date(raw):
-    return raw if re.fullmatch(r'\d{4}-\d{2}-\d{2}', raw or '') else ''
-
-
 TIMEZONE_NAME = env('TIMEZONE', 'Europe/Prague')
 TZ = ZoneInfo(TIMEZONE_NAME)
 
@@ -58,7 +54,6 @@ PORT = env_int('PORT', 5000)
 
 USER_NAME = env('USER_NAME')
 DASHBOARD_TITLE = env('DASHBOARD_TITLE', 'PI Dashboard')
-ANNIVERSARY_DATE = _parse_date(env('ANNIVERSARY_DATE'))
 ALARMS = _parse_alarms(env('ALARMS'))
 
 WEATHER_LAT = env_float('WEATHER_LAT')
@@ -77,7 +72,6 @@ NEWS_ROTATE_SECONDS = max(env_int('NEWS_ROTATE_SECONDS', 20), 5)
 CLIENT_CONFIG = {
     'title': DASHBOARD_TITLE,
     'timezone': TIMEZONE_NAME,
-    'anniversary': ANNIVERSARY_DATE,
     'alarms': ALARMS,
     'news_rotate_seconds': NEWS_ROTATE_SECONDS,
     'theme': THEME,

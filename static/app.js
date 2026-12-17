@@ -133,30 +133,6 @@ function updateClock() {
     setText('live-date', clockDateFormatter.format(now));
 }
 
-function updateAnniversary() {
-    if (!CONFIG.anniversary || !$('love-countdown')) return;
-
-    const [ay, am, ad] = CONFIG.anniversary.split('-').map(Number);
-    const p = zonedParts();
-    const today = Date.UTC(p.year, p.month - 1, p.day);
-    const together = Math.round((today - Date.UTC(ay, am - 1, ad)) / DAY_MS);
-
-    setText('love-together', together >= 0 ? `${together} dní spolu (${ad}.${am}.)` : 'Již brzy ❤️');
-
-    let next = Date.UTC(p.year, am - 1, ad);
-    if (next < today) next = Date.UTC(p.year + 1, am - 1, ad);
-    const previous = Date.UTC(new Date(next).getUTCFullYear() - 1, am - 1, ad);
-
-    const isAnniversary = next === today && together > 0;
-    const daysLeft = Math.round((next - today) / DAY_MS);
-    const nowMs = today + ((p.hour * 60 + p.minute) * 60 + p.second) * 1000;
-    const progress = isAnniversary ? 100 : clamp((nowMs - previous) / (next - previous) * 100, 0, 100);
-
-    setText('love-countdown', isAnniversary ? 'Dnes je výročí 🎉' : `${daysLeft} dní`);
-    $('love-progress').style.width = `${progress}%`;
-    setText('love-progress-percent', `${Math.floor(progress)}%`);
-}
-
 function renderAlarms() {
     const list = $('alarms-list');
     if (!list) return;
@@ -1003,12 +979,10 @@ function tick() {
 
 renderAlarms();
 tick();
-updateAnniversary();
 refreshHardware();
 refreshExternal();
 
 setInterval(tick, 1000);
-setInterval(updateAnniversary, 60 * 1000);
 setInterval(refreshHardware, HARDWARE_INTERVAL_MS);
 setInterval(refreshExternal, EXTERNAL_INTERVAL_MS);
 setInterval(updateStatus, 30 * 1000);

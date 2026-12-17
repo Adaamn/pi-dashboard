@@ -7,7 +7,6 @@
     --accent-blue: #58a6ff;
     --accent-green: #3fb950;
     --accent-red: #f85149;
-    --accent-love: #ff7b72;
     --accent-purple: #a78bfa;
     --accent-warning: #e3b341;
     --card-shadow: 0 8px 24px rgba(0, 0, 0, 0.4);
@@ -380,59 +379,6 @@ h1 {
 
 .finance-section + .finance-section {
     border-left: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.love-card {
-    border-color: rgba(255, 123, 114, 0.3);
-    background: linear-gradient(135deg, rgba(22, 27, 34, 0.8), rgba(50, 20, 30, 0.5));
-}
-
-.love-card .stat-value {
-    color: var(--accent-love);
-}
-
-.heart-icon {
-    display: inline-block;
-    animation: pulse 1.5s infinite;
-    margin-right: 5px;
-}
-
-@keyframes pulse {
-    0%, 100% { transform: scale(1); }
-    50% { transform: scale(1.2); }
-}
-
-.anniversary-progress {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    width: 100%;
-    margin-top: 15px;
-}
-
-.anniversary-progress-track {
-    flex: 1;
-    height: 9px;
-    background: rgba(255, 255, 255, 0.1);
-    border-radius: 10px;
-    overflow: hidden;
-}
-
-.anniversary-progress-fill {
-    height: 100%;
-    width: 0%;
-    background: linear-gradient(90deg, #ff7b72, #f85149);
-    border-radius: 10px;
-    transition: width 0.5s ease;
-}
-
-#love-progress-percent {
-    color: var(--accent-love);
-    font-size: 0.85rem;
-    font-weight: 700;
-    min-width: 38px;
-    text-align: right;
-    font-variant-numeric: tabular-nums;
 }
 
 .sector-chart-layout {
@@ -1081,7 +1027,6 @@ h1 {
     .stat-value { margin-bottom: 6px; }
     .sp500-value { font-size: 1.5rem; }
     .stat-rows { gap: 4px; }
-    .anniversary-progress { margin-top: 8px; }
 
     .sector-donut { width: 118px; height: 118px; }
     .sector-chart-layout { gap: 12px; }
